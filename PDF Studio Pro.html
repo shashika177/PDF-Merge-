@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PDF Studio Pro - Ultra Smooth Edition</title>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <style>
+        :root {
+            --ios-blue: #007AFF;
+            --ios-bg: #F2F2F7;
+            --ios-card: rgba(255, 255, 255, 0.75);
+            --ios-text: #000000;
+            --ios-gray: #8E8E93;
+            --ios-red: #FF3B30;
+            --glass-border: rgba(0, 0, 0, 0.05);
+            --blur-val: 25px;
+            --ios-btn-bg: rgba(0, 0, 0, 0.04);
+        }
+
+        [data-theme="dark"] {
+            --ios-bg: #1C1C1E;
+            --ios-card: rgba(28, 28, 30, 0.75);
+            --ios-text: #FFFFFF;
+            --ios-gray: #AEAEB2;
+            --ios-red: #FF453A;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --ios-btn-bg: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--ios-bg);
+            color: var(--ios-text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            transition: background-color 0.5s cubic-bezier(0.25, 1, 0.5, 1), color 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            overflow-x: hidden;
+        }
+
+        .iphone-container {
+            width: 100%;
+            max-width: 500px;
+            padding-bottom: 120px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            animation: fadeIn 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        header h1 { font-size: 34px; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
+        header p { margin: 5px 0 0 0; color: var(--ios-gray); font-size: 15px; }
+
+        .theme-toggle {
+            background: var(--ios-card);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(var(--blur-val));
+            -webkit-backdrop-filter: blur(var(--blur-val));
+            padding: 10px 16px;
+            border-radius: 22px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.3s;
+        }
+        .theme-toggle:active { transform: scale(0.95); }
+
+        .card {
+            background: var(--ios-card);
+            backdrop-filter: blur(var(--blur-val));
+            -webkit-backdrop-filter: blur(var(--blur-val));
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.04);
+            transition: background-color 0.4s, border-color 0.4s, transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            animation: fadeIn 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--ios-blue);
+            background: rgba(0, 122, 255, 0.03);
+            border-radius: 18px;
+            padding: 45px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .upload-area:hover { background: rgba(0, 122, 255, 0.06); }
+        .upload-area.dragover {
+            background: rgba(0, 122, 255, 0.12);
+            transform: scale(1.03);
+        }
+
+        .file-item {
+            background: var(--ios-card);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.02);
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            animation: slideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .badge-type {
+            font-size: 10px;
+            padding: 3px 7px;
+            border-radius: 6px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-right: 8px;
+            letter-spacing: 0.5px;
+        }
+        .badge-pdf { background: #FF3B30; color: white; }
+        .badge-img { background: #34C759; color: white; }
+
+        .ios-btn-circle {
+            width: 36px; height: 36px;
+            border-radius: 50%; border: none;
+            background: var(--ios-btn-bg); color: var(--ios-blue);
+            cursor: pointer; font-weight: 600;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: background-color 0.2s, transform 0.2s cubic-bezier(0.1, 0, 0, 1);
+        }
+        .ios-btn-circle:hover { background: rgba(0, 122, 255, 0.1); }
+        .ios-btn-circle:active { transform: scale(0.85); }
+
+        .input-field {
+            width: 100%; 
+            background: var(--ios-btn-bg); 
+            color: var(--ios-text);
+            border: 1px solid transparent; 
+            padding: 12px; 
+            border-radius: 12px; 
+            margin-top: 6px;
+            box-sizing: border-box;
+            outline: none;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            border-color: var(--ios-blue);
+            background: rgba(0, 122, 255, 0.02);
+        }
+
+        .file-count-badge {
+            font-size: 12px;
+            background: var(--ios-blue);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-main {
+            position: fixed;
+            bottom: 30px; left: 50%; transform: translateX(-50%);
+            width: calc(100% - 40px); max-width: 460px;
+            background: var(--ios-blue); color: white;
+            border: none; padding: 18px;
+            border-radius: 22px; font-size: 17px; font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0,122,255,0.25);
+            cursor: pointer; 
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 99;
+        }
+        .btn-main:hover:not(:disabled) {
+            background: #0063CC;
+            transform: translateX(-50%) translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0,122,255,0.35);
+        }
+        .btn-main:active:not(:disabled) {
+            transform: translateX(-50%) translateY(0);
+        }
+        .btn-main:disabled {
+            background: var(--ios-gray);
+            box-shadow: none;
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .progress-container {
+            display: none; height: 6px;
+            background: rgba(0,0,0,0.06); border-radius: 10px; margin-top: 22px;
+            overflow: hidden;
+        }
+        [data-theme="dark"] .progress-container { background: rgba(255,255,255,0.1); }
+        
+        .progress-bar {
+            height: 100%; width: 0;
+            background: linear-gradient(90deg, #007AFF, #5856D6);
+            transition: width 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="iphone-container">
+    <header>
+        <div>
+            <h1>PDF Studio</h1>
+            <p>PDF & Image Converter Pro</p>
+        </div>
+        <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">🌙 Dark Mode</button>
+    </header>
+
+    <!-- Smooth Drop Zone -->
+    <div class="card">
+        <div class="upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <span style="font-size: 48px; display: block; margin-bottom: 8px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.1));">📸</span>
+            <span style="font-weight: 600; color: var(--ios-blue); display: block; font-size: 16px;">Add PDFs or Images</span>
+            <span style="font-size: 12px; color: var(--ios-gray); margin-top: 5px; display: block;">Supports PDF, JPG, PNG, WEBP</span>
+            <input type="file" id="file-input" multiple accept=".pdf, image/jpeg, image/png, image/webp" hidden>
+        </div>
+    </div>
+
+    <!-- Queue Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 0 5px;">
+        <span style="font-weight: 600; font-size: 15px; letter-spacing: -0.2px;">Queue List</span>
+        <span class="file-count-badge" id="file-count">0 Items</span>
+    </div>
+
+    <!-- Container with smooth list render -->
+    <div id="file-list"></div>
+
+    <!-- Settings Card -->
+    <div class="card" id="settings-card" style="display:none;">
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+            <div>
+                <label style="font-size: 11px; color: var(--ios-gray); text-transform: uppercase; font-weight: 700; letter-spacing: 0.3px;">Output Filename</label>
+                <input type="text" id="final-name" class="input-field" placeholder="merged_document">
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <div style="flex: 1;">
+                    <label style="font-size: 11px; color: var(--ios-gray); text-transform: uppercase; font-weight: 700; letter-spacing: 0.3px;">Owner / Author</label>
+                    <input type="text" id="meta-author" class="input-field" value="Yohan Shashika" placeholder="Yohan Shashika">
+                </div>
+                <div style="flex: 1;">
+                    <label style="font-size: 11px; color: var(--ios-gray); text-transform: uppercase; font-weight: 700; letter-spacing: 0.3px;">Title</label>
+                    <input type="text" id="meta-title" class="input-field" placeholder="Studio Export">
+                </div>
+            </div>
+        </div>
+        <div class="progress-container" id="prog-wrap"><div class="progress-bar" id="prog-bar"></div></div>
+    </div>
+
+    <footer style="margin-top: 40px; text-align: center; color: var(--ios-gray); font-size: 13px; letter-spacing: -0.1px;">
+        Powered by <span style="color: var(--ios-text); font-weight: 600;">Yohan Shashika</span>
+    </footer>
+
+    <button class="btn-main" id="merge-btn" disabled onclick="generatePDF()">Process &amp; Save PDF</button>
+</div>
+
+<script>
+    let filesData = [];
+    const fileInput = document.getElementById('file-input');
+    const listDiv = document.getElementById('file-list');
+    const mergeBtn = document.getElementById('merge-btn');
+    const settingsCard = document.getElementById('settings-card');
+    const dropZone = document.getElementById('drop-zone');
+    const fileCountBadge = document.getElementById('file-count');
+
+    function toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        document.getElementById('theme-btn').innerText = nextTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); }, false);
+    });
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); }, false);
+    });
+    dropZone.addEventListener('drop', (e) => {
+        handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.onchange = (e) => {
+        handleFiles(e.target.files);
+        fileInput.value = '';
+    };
+
+    function handleFiles(files) {
+        Array.from(files).forEach(f => {
+            const isPdf = f.type === "application/pdf" || f.name.endsWith('.pdf');
+            const isImg = f.type.startsWith('image/');
+            
+            if (isPdf || isImg) {
+                filesData.push({
+                    file: f,
+                    id: Math.random().toString(36).substr(2, 9),
+                    type: isPdf ? 'pdf' : 'image',
+                    range: '',
+                    rotation: 0
+                });
+            }
+        });
+        render();
+    }
+
+    function render() {
+        listDiv.innerHTML = '';
+        fileCountBadge.innerText = `${filesData.length} Item${filesData.length === 1 ? '' : 's'}`;
+        
+        filesData.forEach((item, index) => {
+            const el = document.createElement('div');
+            el.className = 'file-item';
+            
+            const isImage = item.type === 'image';
+            const badgeClass = isImage ? 'badge-img' : 'badge-pdf';
+            const badgeText = isImage ? 'IMAGE' : 'PDF';
+            
+            el.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <div style="display:flex; align-items:center; overflow:hidden; width:65%;">
+                        <span class="badge-type ${badgeClass}">${badgeText}</span>
+                        <span style="font-weight:600; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.file.name}</span>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="ios-btn-circle" onclick="move(${index}, -1)">↑</button>
+                        <button class="ios-btn-circle" onclick="move(${index}, 1)">↓</button>
+                        <button class="ios-btn-circle" style="color:var(--ios-red)" onclick="animateRemove(${index}, this)">✕</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; border-top: 1.5px solid var(--glass-border); padding-top:12px;">
+                    <div style="flex:1; ${isImage ? 'opacity:0.3; pointer-events:none;' : ''}">
+                        <label style="font-size:10px; color:var(--ios-gray); display:block; margin-bottom:4px; font-weight:700;">PAGE RANGE</label>
+                        <input type="text" style="width:100%; border:none; background:var(--ios-btn-bg); color:var(--ios-text); padding:8px; border-radius:8px; box-sizing:border-box;" placeholder="${isImage ? 'N/A' : 'All, 1-3'}" value="${item.range}" onchange="update(${index}, 'range', this.value)">
+                    </div>
+                    <div style="flex:1">
+                        <label style="font-size:10px; color:var(--ios-gray); display:block; margin-bottom:4px; font-weight:700;">ROTATION</label>
+                        <select style="width:100%; border:none; background:var(--ios-btn-bg); color:var(--ios-text); padding:8px; border-radius:8px; box-sizing:border-box;" onchange="update(${index}, 'rotation', this.value)">
+                            <option value="0" ${item.rotation == 0 ? 'selected' : ''}>0°</option>
+                            <option value="90" ${item.rotation == 90 ? 'selected' : ''}>90° →</option>
+                            <option value="180" ${item.rotation == 180 ? 'selected' : ''}>180° ↴</option>
+                            <option value="270" ${item.rotation == 270 ? 'selected' : ''}>270° ←</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+            listDiv.appendChild(el);
+        });
+        
+        mergeBtn.disabled = filesData.length < 1;
+        
+        if(filesData.length > 0) {
+            settingsCard.style.display = 'block';
+        } else {
+            settingsCard.style.display = 'none';
+        }
+    }
+
+    function update(idx, key, val) { filesData[idx][key] = val; }
+    
+    function animateRemove(idx, btn) {
+        const itemEl = btn.closest('.file-item');
+        itemEl.style.opacity = '0';
+        itemEl.style.transform = 'scale(0.9) translateY(-10px)';
+        setTimeout(() => {
+            filesData.splice(idx, 1);
+            render();
+        }, 300);
+    }
+
+    function move(idx, dir) {
+        let to = idx + dir;
+        if(to >= 0 && to < filesData.length) {
+            [filesData[idx], filesData[to]] = [filesData[to], filesData[idx]];
+            render();
+        }
+    }
+
+    async function generatePDF() {
+        const { PDFDocument, degrees } = PDFLib;
+        const outPdf = await PDFDocument.create();
+        const progWrap = document.getElementById('prog-wrap');
+        const progBar = document.getElementById('prog-bar');
+        
+        progWrap.style.display = 'block';
+        mergeBtn.disabled = true;
+
+        try {
+            for (let i = 0; i < filesData.length; i++) {
+                const item = filesData[i];
+                const bytes = await item.file.arrayBuffer();
+
+                if (item.type === 'pdf') {
+                    const src = await PDFDocument.load(bytes);
+                    let indices = [];
+                    if(item.range.trim()) {
+                        item.range.split(',').forEach(p => {
+                            if(p.includes('-')) {
+                                const [s, e] = p.split('-').map(n => parseInt(n)-1);
+                                for(let j=s; j<=e; j++) indices.push(j);
+                            } else { indices.push(parseInt(p)-1); }
+                        });
+                    } else { indices = src.getPageIndices(); }
+
+                    const pages = await outPdf.copyPages(src, indices);
+                    pages.forEach(p => {
+                        if(item.rotation != 0) p.setRotation(degrees(parseInt(item.rotation)));
+                        outPdf.addPage(p);
+                    });
+                } else if (item.type === 'image') {
+                    let img;
+                    if (item.file.type === "image/png") {
+                        img = await outPdf.embedPng(bytes);
+                    } else {
+                        img = await outPdf.embedJp2000OrJpeg(bytes);
+                    }
+
+                    const page = outPdf.addPage([img.width, img.height]);
+                    page.drawImage(img, {
+                        x: 0, y: 0,
+                        width: img.width, height: img.height,
+                    });
+                    
+                    if(item.rotation != 0) {
+                        page.setRotation(degrees(parseInt(item.rotation)));
+                    }
+                }
+
+                progBar.style.width = ((i+1)/filesData.length * 100) + '%';
+            }
+
+            // Lock 'Yohan Shashika' as Creator and Author
+            const finalAuthor = document.getElementById('meta-author').value.trim() || 'Yohan Shashika';
+            outPdf.setAuthor(finalAuthor);
+            outPdf.setCreator(finalAuthor);
+            outPdf.setTitle(document.getElementById('meta-title').value || 'Studio Export');
+
+            const final = await outPdf.save();
+            const blob = new Blob([final], {type: 'application/pdf'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = (document.getElementById('final-name').value || 'merged_file') + '.pdf';
+            a.click();
+        } catch (e) { 
+            alert("Error processing files: " + e.message); 
+        } finally {
+            setTimeout(() => {
+                progWrap.style.display = 'none';
+                progBar.style.width = '0%';
+                mergeBtn.disabled = false;
+            }, 1000);
+        }
+    }
+</script>
+</body>
+</html>
